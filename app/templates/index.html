@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>AI Chatbot</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+
+<body class="bg-gradient-to-br from-gray-900 to-gray-800 flex items-center justify-center h-screen text-white">
+
+<div class="w-full max-w-lg h-[600px] bg-gray-900 shadow-2xl rounded-2xl flex flex-col overflow-hidden">
+
+    <!-- Header -->
+    <div class="bg-gradient-to-r from-blue-500 to-indigo-600 p-4 text-center font-semibold text-lg">
+        🤖 AI Chatbot
+    </div>
+
+    <!-- Messages -->
+    <div id="messages" class="flex-1 p-4 overflow-y-auto space-y-3 scrollbar-thin scrollbar-thumb-gray-700">
+    </div>
+
+    <!-- Input -->
+    <div class="p-3 bg-gray-800 flex items-center gap-2">
+        <input 
+            id="input" 
+            type="text" 
+            placeholder="Type a message..." 
+            class="flex-1 px-4 py-2 rounded-full bg-gray-700 text-white outline-none focus:ring-2 focus:ring-blue-500"
+        />
+        <button 
+            onclick="sendMessage()" 
+            class="bg-blue-600 hover:bg-blue-700 px-4 py-2 rounded-full transition"
+        >
+            ➤
+        </button>
+    </div>
+
+</div>
+
+<script>
+const session_id = "user_" + Math.random();
+
+async function sendMessage() {
+    const input = document.getElementById("input");
+    const msg = input.value.trim();
+
+    if (!msg) return;
+
+    addMessage(msg, "user");
+    input.value = "";
+
+    const loading = addMessage("Typing...", "bot");
+
+    try {
+        const res = await fetch("http://127.0.0.1:8000/chat", {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({
+                session_id: session_id,
+                message: msg
+            })
+        });
+
+        const data = await res.json();
+         if (res.status === 429) {
+            addMessage("⚠️ Too many requests. Please wait a minute.", "bot");
+            return;
+        }
+
+
+        loading.remove();
+        addMessage(data.response, "bot");
+
+    } catch (err) {
+        loading.remove();
+        addMessage("⚠️ Server error", "bot");
+    }
+}
+
+function addMessage(text, type) {
+    const container = document.createElement("div");
+
+    if (type === "user") {
+        container.className = "flex justify-end";
+        container.innerHTML = `
+            <div class="bg-blue-600 px-4 py-2 rounded-2xl rounded-br-none max-w-xs shadow">
+                ${text}
+            </div>
+        `;
+    } else {
+        container.className = "flex justify-start";
+        container.innerHTML = `
+            <div class="bg-gray-700 px-4 py-2 rounded-2xl rounded-bl-none max-w-xs shadow">
+                ${text}
+            </div>
+        `;
+    }
+
+    document.getElementById("messages").appendChild(container);
+    document.getElementById("messages").scrollTop = document.getElementById("messages").scrollHeight;
+
+    return container;
+}
+
+// Enter key support
+document.getElementById("input").addEventListener("keypress", function(e) {
+    if (e.key === "Enter") sendMessage();
+});
+</script>
+
+</body>
+</html>
